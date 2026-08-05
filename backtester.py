@@ -251,12 +251,39 @@ def load_ohlcv_data(
     """
     path = Path(data_path)
     if not path.exists():
-        raise FileNotFoundError(
-            f"Data path not found: {path}\n"
-            "Download data first, e.g.:\n"
-            "  python download_binance.py --symbol ETHUSDT --interval 1m "
-            "--start 2024-01 --end 2024-12"
-        )
+        hints = [
+            f"Data path not found: {path}",
+            "",
+            "download_binance.py writes to:  data/{SYMBOL}_{INTERVAL}/extracted",
+            "  e.g.  data/BTCUSDT_1m/extracted",
+            "  e.g.  data/ETHUSDT_1m/extracted",
+            "download_eth_1m.py writes to:   ETHUSDT_1m_data/extracted",
+            "",
+            "Download first, then point --data_dir at the extracted folder:",
+            "  python download_binance.py --symbol BTCUSDT --interval 1m "
+            "--start 2024-01 --end 2024-12",
+            "  python backtester.py --data_dir data/BTCUSDT_1m/extracted ...",
+        ]
+        # Suggest nearby extracted dirs if present
+        for candidate in (
+            Path("data"),
+            Path("."),
+        ):
+            if not candidate.exists():
+                continue
+            found = sorted(
+                {
+                    str(p)
+                    for p in candidate.rglob("extracted")
+                    if p.is_dir() and any(p.glob("**/*.csv"))
+                }
+            )[:8]
+            if found:
+                hints.append("")
+                hints.append("Found extracted data on disk:")
+                hints.extend(f"  {p}" for p in found)
+                break
+        raise FileNotFoundError("\n".join(hints))
 
     if path.is_file():
         print(f"Loading CSV: {path}")
