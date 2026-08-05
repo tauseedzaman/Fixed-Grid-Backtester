@@ -17,7 +17,7 @@ Examples
 
     # Solana hourly
     python download_binance.py --symbol SOLUSDT --interval 1h \\
-        --start 2023-01 --end 2025-12 --data_dir data/SOLUSDT_1h
+        --start 2023-01 --end 2025-12 --data_dir SOLUSDT_1h_data
 """
 
 from __future__ import annotations
@@ -195,7 +195,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         "--data_dir",
         type=str,
         default=None,
-        help="Output root. Default: data/{SYMBOL}_{INTERVAL}",
+        help="Output root. Default: {SYMBOL}_{INTERVAL}_data",
     )
     p.add_argument(
         "--sleep",
@@ -204,6 +204,11 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         help="Seconds between downloads (be kind to Binance CDN)",
     )
     return p.parse_args(argv)
+
+
+def default_data_dir(symbol: str, interval: str) -> Path:
+    """Canonical layout: BTCUSDT_1m_data/, ETHUSDT_1m_data/, etc."""
+    return Path(f"{symbol.upper().strip()}_{interval.strip()}_data")
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -227,7 +232,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.data_dir:
         data_dir = Path(args.data_dir)
     else:
-        data_dir = Path("data") / f"{symbol}_{interval}"
+        data_dir = default_data_dir(symbol, interval)
 
     n = download_klines(
         symbol=symbol,

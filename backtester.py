@@ -17,7 +17,7 @@ Design goals
 Entry point
 -----------
     python download_binance.py --symbol ETHUSDT --interval 1m --start 2024-01 --end 2024-12
-    python backtester.py --data_dir data/ETHUSDT_1m/extracted \\
+    python backtester.py --data_dir ETHUSDT_1m_data/extracted \\
         --start 2024-01-01 --end 2024-06-01 --mode B
 """
 
@@ -226,6 +226,103 @@ def load_csv_file(path: str | Path) -> pd.DataFrame:
     return _normalize_ohlcv_frame(raw)
 
 
+def _path_has_csv(path: Path) -> bool:
+    """True if path is a usable data root (file or dir containing CSVs)."""
+    if not path.exists():
+        return False
+    if path.is_file():
+        return path.suffix.lower() == ".csv"
+    return any(path.rglob("*.csv"))
+
+
+def resolve_data_path(data_path: str | Path) -> Path:
+    """
+    Resolve a user data path, accepting common layout aliases.
+
+    Canonical layout (from ``download_binance.py``)::
+
+        {SYMBOL}_{INTERVAL}_data/extracted/
+
+    Also accepted if already on disk::
+
+        data/{SYMBOL}_{INTERVAL}/extracted/   (older default)
+        {SYMBOL}_{INTERVAL}_data/             (auto-appends extracted/)
+        data/{SYMBOL}_{INTERVAL}/             (auto-appends extracted/)
+    """
+    raw = Path(data_path)
+    candidates: List[Path] = [raw]
+
+    # If user passed the download root, try .../extracted
+    if raw.suffix.lower() != ".csv":
+        candidates.append(raw / "extracted")
+
+    name = raw.name
+    parent = raw.parent
+    # BTCUSDT_1m_data/extracted  ↔  data/BTCUSDT_1m/extracted
+    if name == "extracted":
+        root = parent
+        root_name = root.name
+        if root_name.endswith("_data"):
+            stem = root_name[: -len("_data")]  # BTCUSDT_1m
+            candidates.append(Path("data") / stem / "extracted")
+            candidates.append(Path("data") / stem)
+        else:
+            candidates.append(Path(f"{root_name}_data") / "extracted")
+            candidates.append(Path(f"{root_name}_data"))
+        # data/BTCUSDT_1m/extracted → BTCUSDT_1m_data/extracted
+        if root.parent.name == "data" or str(root.parent) in (".", ""):
+            candidates.append(Path(f"{root_name}_data") / "extracted")
+    elif name.endswith("_data"):
+        stem = name[: -len("_data")]
+        candidates.append(raw / "extracted")
+        candidates.append(Path("data") / stem / "extracted")
+        candidates.append(Path("data") / stem)
+    else:
+        # bare BTCUSDT_1m or data/BTCUSDT_1m
+        candidates.append(raw / "extracted")
+        candidates.append(Path(f"{name}_data") / "extracted")
+        candidates.append(Path(f"{name}_data"))
+        if parent.name != "data":
+            candidates.append(Path("data") / name / "extracted")
+
+    seen: set[str] = set()
+    for c in candidates:
+        key = str(c)
+        if key in seen:
+            continue
+        seen.add(key)
+        if _path_has_csv(c):
+            if c != raw:
+                print(f"Using data path: {c}")
+            return c
+
+    # Nothing found — build a clear error
+    hints = [
+        f"Data path not found: {raw}",
+        "",
+        "download_binance.py writes to:  {SYMBOL}_{INTERVAL}_data/extracted",
+        "  e.g.  BTCUSDT_1m_data/extracted",
+        "  e.g.  ETHUSDT_1m_data/extracted",
+        "",
+        "Example:",
+        "  python download_binance.py --symbol BTCUSDT --interval 1m "
+        "--start 2024-01 --end 2024-12",
+        "  python backtester.py --data_dir BTCUSDT_1m_data/extracted ...",
+    ]
+    found: List[str] = []
+    for base in (Path("."), Path("data")):
+        if not base.exists():
+            continue
+        for p in base.rglob("extracted"):
+            if p.is_dir() and _path_has_csv(p):
+                found.append(str(p))
+    if found:
+        hints.append("")
+        hints.append("Found extracted data on disk:")
+        hints.extend(f"  {p}" for p in sorted(found)[:8])
+    raise FileNotFoundError("\n".join(hints))
+
+
 def load_ohlcv_data(
     data_path: str = "ETHUSDT_1m_data/extracted",
     start_date: Optional[str] = None,
@@ -241,6 +338,8 @@ def load_ohlcv_data(
        ``download_binance.py``).
     3. **Flat directory** — any ``*.csv`` under ``data_path`` (recursive).
 
+    Path aliases are resolved automatically (see :func:`resolve_data_path`).
+
     Args:
         data_path: File or directory of market data.
         start_date: Inclusive start YYYY-MM-DD (optional).
@@ -249,41 +348,7 @@ def load_ohlcv_data(
     Returns:
         OHLCV DataFrame indexed by UTC timestamp.
     """
-    path = Path(data_path)
-    if not path.exists():
-        hints = [
-            f"Data path not found: {path}",
-            "",
-            "download_binance.py writes to:  data/{SYMBOL}_{INTERVAL}/extracted",
-            "  e.g.  data/BTCUSDT_1m/extracted",
-            "  e.g.  data/ETHUSDT_1m/extracted",
-            "download_eth_1m.py writes to:   ETHUSDT_1m_data/extracted",
-            "",
-            "Download first, then point --data_dir at the extracted folder:",
-            "  python download_binance.py --symbol BTCUSDT --interval 1m "
-            "--start 2024-01 --end 2024-12",
-            "  python backtester.py --data_dir data/BTCUSDT_1m/extracted ...",
-        ]
-        # Suggest nearby extracted dirs if present
-        for candidate in (
-            Path("data"),
-            Path("."),
-        ):
-            if not candidate.exists():
-                continue
-            found = sorted(
-                {
-                    str(p)
-                    for p in candidate.rglob("extracted")
-                    if p.is_dir() and any(p.glob("**/*.csv"))
-                }
-            )[:8]
-            if found:
-                hints.append("")
-                hints.append("Found extracted data on disk:")
-                hints.extend(f"  {p}" for p in found)
-                break
-        raise FileNotFoundError("\n".join(hints))
+    path = resolve_data_path(data_path)
 
     if path.is_file():
         print(f"Loading CSV: {path}")

@@ -13,4 +13,4 @@ Run from the **repo root** so imports and data paths resolve:
 pwsh -File examples/run-test.ps1
 ```
 
-Adjust `--data_dir` inside the scripts if your data lives under `data/ETHUSDT_1m/extracted`.
+Adjust `--data_dir` inside the scripts if your data lives under `ETHUSDT_1m_data/extracted`.

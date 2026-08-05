@@ -50,12 +50,12 @@ python download_binance.py --symbol SOLUSDT --interval 5m --start 2023-01 --end 
 Data lands under:
 
 ```text
-data/{SYMBOL}_{INTERVAL}/
+{SYMBOL}_{INTERVAL}_data/
   zips/           # monthly archives
   extracted/      # YYYY-MM/*.csv   ← point --data_dir here
 ```
 
-(`download_eth_1m.py` still writes to `ETHUSDT_1m_data/` for compatibility.)
+Examples: `ETHUSDT_1m_data/extracted`, `BTCUSDT_1m_data/extracted`.
 
 ### 3. Run a backtest
 
@@ -69,7 +69,7 @@ python backtester.py \
 
 # Bitcoin — set grid to BTC’s price range
 python backtester.py \
-  --data_dir data/BTCUSDT_1m/extracted \
+  --data_dir BTCUSDT_1m_data/extracted \
   --start 2024-01-01 --end 2024-06-01 \
   --lower 30000 --upper 75000 --spacing 250 --size 100 \
   --mode B \
@@ -183,14 +183,14 @@ python download_binance.py --symbol BTCUSDT --interval 1m --start 2023-01 --end 
 
 # 2) Backtest ETH
 python backtester.py \
-  --data_dir data/ETHUSDT_1m/extracted \
+  --data_dir ETHUSDT_1m_data/extracted \
   --start 2023-01-01 --end 2024-01-01 \
   --lower 1000 --upper 4000 --spacing 20 --size 50 \
   --snapshot_every 60 --output_dir results/eth_2023
 
 # 3) Backtest BTC
 python backtester.py \
-  --data_dir data/BTCUSDT_1m/extracted \
+  --data_dir BTCUSDT_1m_data/extracted \
   --start 2023-01-01 --end 2024-01-01 \
   --lower 15000 --upper 50000 --spacing 200 --size 100 \
   --snapshot_every 60 --output_dir results/btc_2023
