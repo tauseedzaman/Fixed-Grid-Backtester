@@ -1,0 +1,61 @@
+# --- Large market data (download via download_binance.py) ---
+data/
+*_data/
+ETHUSDT_1m_data/
+BTCUSDT_1m_data/
+**/zips/
+**/extracted/
+
+# --- Backtest outputs ---
+results*/
+output*/
+phase*_results.txt
+*.csv
+!requirements.txt
+summary.json
+trades.csv
+equity_curve.csv
+daily_returns.csv
+
+# --- Charts / images ---
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.svg
+chart_*.png
+equity_curve.png
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+.env
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- IDE / OS ---
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Local notes ---
+*.log
+.cache/
