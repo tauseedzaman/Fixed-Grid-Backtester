@@ -1,5 +1,8 @@
 # Fixed-Grid Backtester
 
+<img width="1536" height="1024" alt="image" title="ETH backtesting results summary" src="https://github.com/user-attachments/assets/f91422ff-c3cc-4f4f-8c04-a16dcd8ad849" />
+
+
 Realistic **fixed-price grid** backtester for crypto (or any OHLCV series). Built for honest simulation: no free high/low round-trips, cash-consistent fees, inventory risk limits, and full performance reports.
 
 Works with **any Binance spot pair** (ETH, BTC, SOL, …) via a free public downloader, or with **your own CSV** data.
